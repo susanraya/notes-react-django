@@ -3,31 +3,49 @@ import { useParams } from "react-router-dom";
 
 import { Button, Label, Textarea } from "@/lib/ui";
 import { useNavigate } from "@/lib/navigate";
-import { createNote, deleteNote, getNote } from "@/lib/notes";
+import { createNote, deleteNote, getNote, type Note as StoredNote } from "@/lib/notesStorage";
 
 /**
  * The Note screen.
  *
  * Opened with no id (route "/note"), it is the plain-text editor for a new
- * note (US-001): there is no rich-text toolbar, no file or image attachment,
- * and no checklist (AC-002) -- a single plain `Textarea` is the whole editor.
+ * note: there is no rich-text toolbar, no file or image attachment, and no
+ * checklist -- a single plain `Textarea` is the whole editor.
  *
  * Opened with an id (route "/note/:id", from selecting a note in the list),
- * it instead displays that note's full plain-text content exactly as stored,
- * with nothing truncated or lost no matter how long the body is (US-002,
- * AC-004, AC-005).
+ * it instead displays that note's full plain-text content exactly as stored.
+ *
+ * Every read and write here goes through `notesStorage` (US-008), which
+ * only ever touches this browser's IndexedDB on this device: saving and
+ * deleting persist locally (AC-018), and a note saved here is read back the
+ * same way after the browser is closed and reopened (AC-019).
  */
 export default function Screen() {
   const navigate = useNavigate();
   const { id } = useParams<{ id?: string }>();
   const [body, setBody] = React.useState("");
   const [confirmingDelete, setConfirmingDelete] = React.useState(false);
+  const [note, setNote] = React.useState<StoredNote | null | undefined>(undefined);
+  const [loading, setLoading] = React.useState(!!id);
+
+  React.useEffect(() => {
+    if (!id) return;
+    let cancelled = false;
+    setLoading(true);
+    getNote(id).then((found) => {
+      if (!cancelled) {
+        setNote(found ?? null);
+        setLoading(false);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [id]);
 
   if (id) {
-    const note = getNote(id);
-
-    const removeNote = () => {
-      deleteNote(id);
+    const removeNote = async () => {
+      await deleteNote(id);
       navigate("notes");
     };
 
@@ -43,7 +61,11 @@ export default function Screen() {
           All notes
         </Button>
 
-        {note ? (
+        {loading ? (
+          <p data-testid="note-detail-loading" className="mt-5 text-sm text-slate-500">
+            Loading this note from this device…
+          </p>
+        ) : note ? (
           <>
             <h1
               className="mt-5 text-xl font-semibold"
@@ -95,11 +117,11 @@ export default function Screen() {
     );
   }
 
-  const saveAndLeave = () => {
-    // Empty text (AC-003) is handled consistently by the storage helper: it
-    // is simply not saved, and createNote never throws either way, so the
-    // same call covers both "save" and "navigate away".
-    createNote(body);
+  const saveAndLeave = async () => {
+    // Empty text is handled consistently by the storage module: it is simply
+    // not saved, and `createNote` never throws either way, so the same call
+    // covers both "save" and "navigate away".
+    await createNote(body);
     navigate("notes");
   };
 

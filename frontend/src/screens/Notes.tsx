@@ -2,7 +2,7 @@ import * as React from "react";
 
 import { Button } from "@/lib/ui";
 import { useNavigate } from "@/lib/navigate";
-import { listNotes, type Note } from "@/lib/notes";
+import { listNotes, type Note } from "@/lib/notesStorage";
 
 function firstLine(body: string): string {
   const line = body.split("\n")[0]?.trim() ?? "";
@@ -11,16 +11,33 @@ function firstLine(body: string): string {
 
 /**
  * The Notes screen: every note saved on this device, newest first, with the
- * entry point to start a new one (US-001, AC-001).
+ * entry point to start a new one.
+ *
+ * Notes come from `notesStorage` (US-008), which reads and writes this
+ * browser's IndexedDB only: nothing here calls the network, so there is
+ * nothing to show for cross-device sync or cloud storage (AC-020) -- there
+ * is simply no such screen state.
  */
 export default function Screen() {
   const navigate = useNavigate();
-  const [notes, setNotes] = React.useState<Note[]>(() => listNotes());
+  const [notes, setNotes] = React.useState<Note[]>([]);
+  const [loading, setLoading] = React.useState(true);
 
   // The list is re-read whenever this screen becomes visible again, so a note
-  // created on the Note screen and then navigated back from shows up here.
+  // created on the Note screen and then navigated back from shows up here,
+  // read straight back out of this device's local storage (AC-018, AC-019).
   React.useEffect(() => {
-    setNotes(listNotes());
+    let cancelled = false;
+    setLoading(true);
+    listNotes().then((loaded) => {
+      if (!cancelled) {
+        setNotes(loaded);
+        setLoading(false);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   return (
@@ -38,7 +55,11 @@ export default function Screen() {
       </header>
 
       <div className="mt-5" data-testid="notes-list">
-        {notes.length === 0 ? (
+        {loading ? (
+          <p data-testid="notes-loading" className="text-sm text-slate-500">
+            Loading notes from this device…
+          </p>
+        ) : notes.length === 0 ? (
           <p data-testid="notes-empty" className="text-sm text-slate-500">
             Nothing saved on this device yet. Start a new note.
           </p>
