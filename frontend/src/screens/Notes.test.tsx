@@ -55,4 +55,34 @@ describe("Notes screen", () => {
     expect(screen.queryByTestId(`note-item-${removed!.id}`)).not.toBeInTheDocument();
     expect(screen.queryByText("removed note")).not.toBeInTheDocument();
   });
+
+  it("[AC-010] every saved note is shown together in one single flat list", () => {
+    const first = createNote("first note\nmore detail");
+    const second = createNote("second note\nmore detail");
+    const third = createNote("third note\nmore detail");
+
+    renderScreen();
+
+    const list = screen.getByTestId("notes-list");
+    expect(list.querySelectorAll("ul").length).toBe(1);
+    for (const note of [first, second, third]) {
+      expect(screen.getByTestId(`note-item-${note!.id}`)).toBeInTheDocument();
+    }
+  });
+
+  it("[AC-011] offers no way to organise notes into folders, tags, categories, or pins", () => {
+    createNote("first note\nmore detail");
+    createNote("second note\nmore detail");
+
+    renderScreen();
+
+    const container = screen.getByTestId("notes-list");
+    const text = container.textContent?.toLowerCase() ?? "";
+    for (const word of ["folder", "tag", "category", "pin"]) {
+      expect(text).not.toContain(word);
+    }
+    expect(
+      screen.queryByRole("button", { name: /folder|tag|category|pin/i }),
+    ).not.toBeInTheDocument();
+  });
 });
