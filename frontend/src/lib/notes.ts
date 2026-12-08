@@ -90,3 +90,37 @@ export function createNote(body: string): Note | null {
   writeAll([...readAll(), note]);
   return note;
 }
+
+/**
+ * Filters a list of notes by a free-text search term (AC-015): only notes
+ * whose text contains the term, matched case-insensitively, are kept.
+ *
+ * Clearing the search (an empty or whitespace-only term) returns the list
+ * unchanged, in whatever order it was given (AC-016); callers pass in
+ * `listNotes()`'s most-recently-edited-first order so the restored list
+ * keeps that order. A term that matches nothing simply yields an empty
+ * array, with no error raised (AC-017).
+ */
+export function searchNotes(notes: Note[], term: string): Note[] {
+  const trimmed = term.trim().toLowerCase();
+  if (trimmed === "") return notes;
+  return notes.filter((note) => note.body.toLowerCase().includes(trimmed));
+}
+
+/**
+ * Updates the text of an existing note in place (AC-006): the stored note
+ * keeps its id but its text and `updated_at` change, replacing the original
+ * text entirely. Reading the note back afterwards (AC-007) returns the new
+ * text, because it reads through the same `readAll`/`writeAll` storage this
+ * writes to. Returns null when no note with this id exists.
+ */
+export function updateNote(id: string, body: string): Note | null {
+  const all = readAll();
+  const index = all.findIndex((note) => note.id === id);
+  if (index === -1) return null;
+  const updated: Note = { ...all[index], body, updated_at: new Date().toISOString() };
+  const next = [...all];
+  next[index] = updated;
+  writeAll(next);
+  return updated;
+}

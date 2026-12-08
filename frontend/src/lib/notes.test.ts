@@ -1,6 +1,10 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { createNote, getNote, listNotes } from "@/lib/notes";
+import { createNote, getNote, listNotes, searchNotes, updateNote } from "@/lib/notes";
+
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 beforeEach(() => {
   window.localStorage.clear();
@@ -62,5 +66,117 @@ describe("notes storage helper", () => {
 
     expect(() => createNote("")).not.toThrow();
     expect(listNotes()).toHaveLength(1);
+  });
+
+  it("[AC-006] updates the text of an existing note, replacing the original text", () => {
+    const note = createNote("Buy milk");
+
+    const updated = updateNote(note!.id, "Buy milk and eggs");
+
+    expect(updated?.body).toBe("Buy milk and eggs");
+    expect(getNote(note!.id)?.body).toBe("Buy milk and eggs");
+    expect(listNotes()).toHaveLength(1);
+  });
+
+  it("[AC-007] reopening an edited note returns the edited text", () => {
+    const note = createNote("Buy milk");
+    updateNote(note!.id, "Buy milk and eggs");
+
+    const reopened = getNote(note!.id);
+
+    expect(reopened?.body).toBe("Buy milk and eggs");
+  });
+
+  it("[AC-006] updating a note that does not exist returns null and changes nothing", () => {
+    createNote("kept note");
+
+    const updated = updateNote("missing-id", "new text");
+
+    expect(updated).toBeNull();
+    expect(listNotes()).toHaveLength(1);
+  });
+
+  it("[AC-012] orders notes with the most recently edited note at the top", () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2024-01-01T00:00:00.000Z"));
+    const first = createNote("first note");
+    vi.setSystemTime(new Date("2024-01-01T00:01:00.000Z"));
+    const second = createNote("second note");
+    vi.setSystemTime(new Date("2024-01-01T00:02:00.000Z"));
+    const third = createNote("third note");
+
+    const notes = listNotes();
+
+    expect(notes.map((note) => note.id)).toEqual([third!.id, second!.id, first!.id]);
+  });
+
+  it("[AC-013] editing an older note moves it to the top of the list", () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2024-01-01T00:00:00.000Z"));
+    const older = createNote("older note");
+    vi.setSystemTime(new Date("2024-01-01T00:01:00.000Z"));
+    const newer = createNote("newer note");
+
+    vi.setSystemTime(new Date("2024-01-01T00:02:00.000Z"));
+    updateNote(older!.id, "older note, edited");
+
+    const notes = listNotes();
+
+    expect(notes[0].id).toBe(older!.id);
+    expect(notes[1].id).toBe(newer!.id);
+  });
+
+  it("[AC-014] a newly created note appears at the top of the list", () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2024-01-01T00:00:00.000Z"));
+    const existing = createNote("existing note");
+    vi.setSystemTime(new Date("2024-01-01T00:01:00.000Z"));
+    const created = createNote("new note");
+
+    const notes = listNotes();
+
+    expect(notes[0].id).toBe(created!.id);
+    expect(notes[1].id).toBe(existing!.id);
+  });
+
+  it("[AC-015] keeps only notes whose text matches the search term", () => {
+    const milk = createNote("Buy milk");
+    createNote("Walk the dog");
+
+    const results = searchNotes(listNotes(), "milk");
+
+    expect(results).toHaveLength(1);
+    expect(results[0].id).toBe(milk!.id);
+  });
+
+  it("[AC-015] matches the search term case-insensitively", () => {
+    const milk = createNote("Buy Milk");
+
+    const results = searchNotes(listNotes(), "MILK");
+
+    expect(results).toHaveLength(1);
+    expect(results[0].id).toBe(milk!.id);
+  });
+
+  it("[AC-016] returns the full list, most recently edited first, when the search term is cleared", () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2024-01-01T00:00:00.000Z"));
+    const older = createNote("older note");
+    vi.setSystemTime(new Date("2024-01-01T00:01:00.000Z"));
+    const newer = createNote("newer note");
+
+    const all = listNotes();
+    const results = searchNotes(all, "");
+
+    expect(results).toEqual(all);
+    expect(results[0].id).toBe(newer!.id);
+    expect(results[1].id).toBe(older!.id);
+  });
+
+  it("[AC-017] returns an empty list without error when no note matches the search term", () => {
+    createNote("Buy milk");
+
+    expect(() => searchNotes(listNotes(), "xyznotfound")).not.toThrow();
+    expect(searchNotes(listNotes(), "xyznotfound")).toEqual([]);
   });
 });

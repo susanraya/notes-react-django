@@ -97,6 +97,67 @@ describe("Note screen", () => {
     await waitFor(() => expect(screen.getByTestId("note-detail-body").textContent).toBe(longBody));
   });
 
+  it("[AC-006] edits a note's text and saves, replacing the original text", async () => {
+    const user = userEvent.setup();
+    const note = await createNote("Pick up the dry cleaning");
+
+    renderNoteDetail(note!.id);
+    await waitFor(() => expect(screen.getByTestId("edit-note-btn")).toBeInTheDocument());
+    await user.click(screen.getByTestId("edit-note-btn"));
+
+    const input = screen.getByTestId("edit-note-input");
+    await user.clear(input);
+    await user.type(input, "Pick up the dry cleaning and the suits");
+    await user.click(screen.getByTestId("save-edit-btn"));
+
+    await waitFor(() =>
+      expect(screen.getByTestId("note-detail-body")).toHaveTextContent(
+        "Pick up the dry cleaning and the suits",
+      ),
+    );
+    expect(screen.queryByText("Pick up the dry cleaning", { exact: true })).not.toBeInTheDocument();
+
+    const stored = await getNote(note!.id);
+    expect(stored?.body).toBe("Pick up the dry cleaning and the suits");
+  });
+
+  it("[AC-007] reopening an edited note shows the edited text", async () => {
+    const user = userEvent.setup();
+    const note = await createNote("Pick up the dry cleaning");
+
+    const { unmount } = renderNoteDetail(note!.id);
+    await waitFor(() => expect(screen.getByTestId("edit-note-btn")).toBeInTheDocument());
+    await user.click(screen.getByTestId("edit-note-btn"));
+    await user.clear(screen.getByTestId("edit-note-input"));
+    await user.type(screen.getByTestId("edit-note-input"), "Updated note text");
+    await user.click(screen.getByTestId("save-edit-btn"));
+    await waitFor(() =>
+      expect(screen.getByTestId("note-detail-body")).toHaveTextContent("Updated note text"),
+    );
+    unmount();
+
+    renderNoteDetail(note!.id);
+
+    await waitFor(() =>
+      expect(screen.getByTestId("note-detail-body")).toHaveTextContent("Updated note text"),
+    );
+  });
+
+  it("[AC-006] cancelling an edit keeps the original text unchanged", async () => {
+    const user = userEvent.setup();
+    const note = await createNote("Pick up the dry cleaning");
+
+    renderNoteDetail(note!.id);
+    await waitFor(() => expect(screen.getByTestId("edit-note-btn")).toBeInTheDocument());
+    await user.click(screen.getByTestId("edit-note-btn"));
+    await user.clear(screen.getByTestId("edit-note-input"));
+    await user.type(screen.getByTestId("edit-note-input"), "Something else entirely");
+    await user.click(screen.getByTestId("cancel-edit-btn"));
+
+    expect(screen.getByTestId("note-detail-body")).toHaveTextContent("Pick up the dry cleaning");
+    expect(await getNote(note!.id)).toMatchObject({ body: "Pick up the dry cleaning" });
+  });
+
   it("shows a not-found message when the selected note no longer exists", async () => {
     renderNoteDetail("missing-id");
 
@@ -130,5 +191,50 @@ describe("Note screen", () => {
     await user.click(screen.getByTestId("confirm-delete-btn"));
 
     await waitFor(async () => expect(await getNote(note!.id)).toBeUndefined());
+  });
+
+  it("[AC-026] stacks the delete confirmation actions on narrow screens and places them side by side on wider ones", async () => {
+    const user = userEvent.setup();
+    const note = await createNote("Pick up the dry cleaning");
+
+    renderNoteDetail(note!.id);
+    await waitFor(() => expect(screen.getByTestId("delete-note-btn")).toBeInTheDocument());
+    await user.click(screen.getByTestId("delete-note-btn"));
+
+    const actions = screen.getByTestId("confirm-delete-btn").closest("div");
+    expect(actions).not.toBeNull();
+    expect(actions!.className).toMatch(/flex-col/);
+    expect(actions!.className).toMatch(/sm:flex-row/);
+  });
+
+  it("[AC-026] stacks the edit actions on narrow screens and places them side by side on wider ones", async () => {
+    const user = userEvent.setup();
+    const note = await createNote("Pick up the dry cleaning");
+
+    renderNoteDetail(note!.id);
+    await waitFor(() => expect(screen.getByTestId("edit-note-btn")).toBeInTheDocument());
+    await user.click(screen.getByTestId("edit-note-btn"));
+
+    const actions = screen.getByTestId("save-edit-btn").closest("div");
+    expect(actions).not.toBeNull();
+    expect(actions!.className).toMatch(/flex-col/);
+    expect(actions!.className).toMatch(/sm:flex-row/);
+  });
+
+  it("[AC-025] widens the page's padding as the screen grows from mobile to desktop widths", () => {
+    renderScreen();
+
+    const page = screen.getByTestId("note-body-input").closest("div.mx-auto");
+    expect(page).not.toBeNull();
+    expect(page!.className).toMatch(/px-4/);
+    expect(page!.className).toMatch(/sm:px-5/);
+  });
+
+  it("[AC-026] makes the save note button full-width on narrow screens so it stays reachable", () => {
+    renderScreen();
+
+    const button = screen.getByTestId("save-note-btn");
+    expect(button.className).toMatch(/w-full/);
+    expect(button.className).toMatch(/sm:w-auto/);
   });
 });

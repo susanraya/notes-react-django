@@ -3,7 +3,13 @@ import { useParams } from "react-router-dom";
 
 import { Button, Label, Textarea } from "@/lib/ui";
 import { useNavigate } from "@/lib/navigate";
-import { createNote, deleteNote, getNote, type Note as StoredNote } from "@/lib/notesStorage";
+import {
+  createNote,
+  deleteNote,
+  getNote,
+  updateNote,
+  type Note as StoredNote,
+} from "@/lib/notesStorage";
 
 /**
  * The Note screen.
@@ -27,6 +33,8 @@ export default function Screen() {
   const [confirmingDelete, setConfirmingDelete] = React.useState(false);
   const [note, setNote] = React.useState<StoredNote | null | undefined>(undefined);
   const [loading, setLoading] = React.useState(!!id);
+  const [editing, setEditing] = React.useState(false);
+  const [editBody, setEditBody] = React.useState("");
 
   React.useEffect(() => {
     if (!id) return;
@@ -50,7 +58,7 @@ export default function Screen() {
     };
 
     return (
-      <div className="mx-auto w-full max-w-[640px] px-5 py-5">
+      <div className="mx-auto w-full max-w-[640px] px-4 py-4 sm:px-5 sm:py-5">
         <Button
           variant="ghost"
           size="sm"
@@ -73,17 +81,63 @@ export default function Screen() {
             >
               Note
             </h1>
-            <p
-              data-testid="note-detail-body"
-              className="mt-4 whitespace-pre-wrap break-words text-sm text-slate-900"
-            >
-              {note.body}
-            </p>
+
+            {editing ? (
+              <>
+                <Textarea
+                  data-testid="edit-note-input"
+                  rows={14}
+                  value={editBody}
+                  onChange={(event) => setEditBody(event.target.value)}
+                  className="mt-4 w-full"
+                />
+                <div className="mt-3 flex flex-col gap-2 sm:flex-row">
+                  <Button
+                    data-testid="save-edit-btn"
+                    onClick={async () => {
+                      const updated = await updateNote(id, editBody);
+                      if (updated) setNote(updated);
+                      setEditing(false);
+                    }}
+                  >
+                    Save note
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    data-testid="cancel-edit-btn"
+                    onClick={() => setEditing(false)}
+                  >
+                    Cancel
+                  </Button>
+                </div>
+              </>
+            ) : (
+              <>
+                <p
+                  data-testid="note-detail-body"
+                  className="mt-4 whitespace-pre-wrap break-words text-sm text-slate-900"
+                >
+                  {note.body}
+                </p>
+                <div className="mt-3">
+                  <Button
+                    variant="ghost"
+                    data-testid="edit-note-btn"
+                    onClick={() => {
+                      setEditBody(note.body);
+                      setEditing(true);
+                    }}
+                  >
+                    Edit note
+                  </Button>
+                </div>
+              </>
+            )}
 
             {confirmingDelete ? (
               <div className="mt-5 rounded-[var(--brand-radius)] border border-slate-200 p-3">
                 <p className="text-sm text-slate-700">Delete this note? This cannot be undone.</p>
-                <div className="mt-3 flex gap-2">
+                <div className="mt-3 flex flex-col gap-2 sm:flex-row">
                   <Button variant="danger" data-testid="confirm-delete-btn" onClick={removeNote}>
                     Delete note
                   </Button>
@@ -126,7 +180,7 @@ export default function Screen() {
   };
 
   return (
-    <div className="mx-auto w-full max-w-[640px] px-5 py-5">
+    <div className="mx-auto w-full max-w-[640px] px-4 py-4 sm:px-5 sm:py-5">
       <Button
         variant="ghost"
         size="sm"
@@ -160,8 +214,8 @@ export default function Screen() {
         />
       </div>
 
-      <div className="mt-5 flex gap-2">
-        <Button data-testid="save-note-btn" onClick={saveAndLeave}>
+      <div className="mt-5 flex flex-col gap-2 sm:flex-row">
+        <Button data-testid="save-note-btn" className="w-full sm:w-auto" onClick={saveAndLeave}>
           Save note
         </Button>
       </div>
