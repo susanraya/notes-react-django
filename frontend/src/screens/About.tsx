@@ -7,9 +7,8 @@ import { Icons } from "@/lib/icons";
 import { brand } from "@/lib/brand";
 import { useNavigate } from "@/lib/navigate";
 
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
 const { Button, Badge } = UI;
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
+
 const { Search, Check, X, ChevronDown, AlertCircle, CheckCircle } = Icons;
 
 // About this app — notes react django
@@ -97,7 +96,11 @@ export default function Screen() {
   return (
     <div
       className="min-h-full w-full"
-      style={{ backgroundColor: brand.backgroundColor, color: brand.primaryColor, fontFamily: brand.fontBody }}
+      style={{
+        backgroundColor: brand.backgroundColor,
+        color: brand.primaryColor,
+        fontFamily: brand.fontBody,
+      }}
     >
       <style>{`
         @keyframes nimIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
@@ -115,14 +118,18 @@ export default function Screen() {
           <div>
             <Badge
               className="rounded-full text-[12px]"
-              style={{ backgroundColor: brand.accentColor, color: brand.backgroundColor, borderColor: brand.accentColor }}
+              style={{
+                backgroundColor: brand.accentColor,
+                color: brand.backgroundColor,
+                borderColor: brand.accentColor,
+              }}
             >
               This device only
             </Badge>
             <h1 className="mt-4 text-[20px] font-semibold leading-tight">About this app</h1>
             <p className="mt-2 text-[16px] leading-[1.55]" style={{ color: brand.neutralColor }}>
-              notes react django writes every note into this browser, on this device. No server holds a copy,
-              no account is created, and nothing is ever charged.
+              notes react django writes every note into this browser, on this device. No server
+              holds a copy, no account is created, and nothing is ever charged.
             </p>
           </div>
           <Button
@@ -142,7 +149,12 @@ export default function Screen() {
             </h2>
             <Button
               className={`min-h-[44px] rounded-full px-4 text-[14px] ${focus}`}
-              style={{ ...ring, backgroundColor: "transparent", color: brand.primaryColor, border: `1px solid ${hair}` }}
+              style={{
+                ...ring,
+                backgroundColor: "transparent",
+                color: brand.primaryColor,
+                border: `1px solid ${hair}`,
+              }}
               onClick={runCheck}
               disabled={check === "checking"}
             >
@@ -150,7 +162,10 @@ export default function Screen() {
             </Button>
           </div>
 
-          <div className="mt-5 overflow-hidden" style={{ border: `1px solid ${hair}`, borderRadius: 12 }}>
+          <div
+            className="mt-5 overflow-hidden"
+            style={{ border: `1px solid ${hair}`, borderRadius: 12 }}
+          >
             {check === "checking" ? (
               <div aria-live="polite" aria-busy="true">
                 <p className="sr-only">Reading this browser's note store.</p>
@@ -160,8 +175,14 @@ export default function Screen() {
                     className="flex min-h-[44px] items-center justify-between px-5 py-[10px]"
                     style={{ borderTop: i === 0 ? "none" : `1px solid ${hair}` }}
                   >
-                    <span className="h-[12px] w-[120px] animate-pulse rounded-full" style={{ backgroundColor: tint }} />
-                    <span className="h-[12px] w-[72px] animate-pulse rounded-full" style={{ backgroundColor: tint }} />
+                    <span
+                      className="h-[12px] w-[120px] animate-pulse rounded-full"
+                      style={{ backgroundColor: tint }}
+                    />
+                    <span
+                      className="h-[12px] w-[72px] animate-pulse rounded-full"
+                      style={{ backgroundColor: tint }}
+                    />
                   </div>
                 ))}
               </div>
@@ -170,10 +191,16 @@ export default function Screen() {
                 <div className="flex items-start gap-[10px]">
                   <AlertCircle className="mt-[2px] h-[18px] w-[18px] shrink-0" aria-hidden="true" />
                   <div>
-                    <p className="text-[16px] font-semibold">This browser is blocking site storage</p>
-                    <p className="mt-2 text-[14px] leading-[1.55]" style={{ color: brand.neutralColor }}>
-                      Notes cannot be saved until storage for this site is allowed. Leave private browsing, or allow
-                      site data for this page in your browser settings, then check again.
+                    <p className="text-[16px] font-semibold">
+                      This browser is blocking site storage
+                    </p>
+                    <p
+                      className="mt-2 text-[14px] leading-[1.55]"
+                      style={{ color: brand.neutralColor }}
+                    >
+                      Notes cannot be saved until storage for this site is allowed. Leave private
+                      browsing, or allow site data for this page in your browser settings, then
+                      check again.
                     </p>
                   </div>
                 </div>
@@ -192,7 +219,10 @@ export default function Screen() {
                     style={{ borderTop: i === 0 ? "none" : `1px solid ${hair}` }}
                   >
                     <dt style={{ color: brand.neutralColor }}>{k}</dt>
-                    <dd className="text-right font-medium" style={{ fontVariantNumeric: "tabular-nums" }}>
+                    <dd
+                      className="text-right font-medium"
+                      style={{ fontVariantNumeric: "tabular-nums" }}
+                    >
                       {v}
                     </dd>
                   </div>
@@ -201,7 +231,9 @@ export default function Screen() {
             )}
           </div>
           <p className="mt-2 text-[12px]" style={{ color: brand.neutralColor }} aria-live="polite">
-            {check === "checking" ? "Reading the note store…" : `Checked ${checkedLabel}. Nothing left this device.`}
+            {check === "checking"
+              ? "Reading the note store…"
+              : `Checked ${checkedLabel}. Nothing left this device.`}
           </p>
         </section>
 
@@ -209,14 +241,18 @@ export default function Screen() {
         <section
           aria-labelledby="ack-h"
           className="mt-10 p-5"
-          style={{ backgroundColor: brand.accentColor, color: brand.backgroundColor, borderRadius: 16 }}
+          style={{
+            backgroundColor: brand.accentColor,
+            color: brand.backgroundColor,
+            borderRadius: 16,
+          }}
         >
           <h2 id="ack-h" className="text-[18px] font-semibold">
             Clear your browser data and the notes are gone
           </h2>
           <p className="mt-2 max-w-[52ch] text-[14px] leading-[1.6]" style={{ color: onDark }}>
-            There is no copy on a server, no export file and no way to restore. That is the trade for notes that
-            never leave your machine.
+            There is no copy on a server, no export file and no way to restore. That is the trade
+            for notes that never leave your machine.
           </p>
 
           {ackDate ? (
@@ -235,7 +271,11 @@ export default function Screen() {
           ) : (
             <Button
               className={`mt-5 min-h-[44px] rounded-full px-5 text-[14px] ${focus}`}
-              style={{ ...ringLight, backgroundColor: brand.backgroundColor, color: brand.accentColor }}
+              style={{
+                ...ringLight,
+                backgroundColor: brand.backgroundColor,
+                color: brand.accentColor,
+              }}
               onClick={() => setAckDate("8 December 2026")}
             >
               I understand
@@ -301,7 +341,10 @@ export default function Screen() {
                       <span>{f.q}</span>
                       <ChevronDown
                         className="nim-chev h-[18px] w-[18px] shrink-0"
-                        style={{ transform: open ? "rotate(180deg)" : "none", color: brand.neutralColor }}
+                        style={{
+                          transform: open ? "rotate(180deg)" : "none",
+                          color: brand.neutralColor,
+                        }}
                         aria-hidden="true"
                       />
                     </button>
@@ -313,7 +356,10 @@ export default function Screen() {
                       aria-labelledby={`faq-btn-${f.id}`}
                       className="nim-in pb-5 pr-5"
                     >
-                      <p className="max-w-[60ch] text-[14px] leading-[1.6]" style={{ color: brand.neutralColor }}>
+                      <p
+                        className="max-w-[60ch] text-[14px] leading-[1.6]"
+                        style={{ color: brand.neutralColor }}
+                      >
                         {f.a}
                       </p>
                     </div>
@@ -326,7 +372,8 @@ export default function Screen() {
 
         <footer className="mt-10 pt-5" style={{ borderTop: `1px solid ${hair}` }}>
           <p className="text-[12px] leading-[1.6]" style={{ color: brand.neutralColor }}>
-            notes react django. No account, no charge, no cloud. Everything you write stays in this browser.
+            notes react django. No account, no charge, no cloud. Everything you write stays in this
+            browser.
           </p>
           <button
             type="button"
