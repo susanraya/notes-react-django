@@ -90,3 +90,21 @@ export function createNote(body: string): Note | null {
   writeAll([...readAll(), note]);
   return note;
 }
+
+/**
+ * Updates the text of an existing note in place (AC-006): the stored note
+ * keeps its id but its text and `updated_at` change, replacing the original
+ * text entirely. Reading the note back afterwards (AC-007) returns the new
+ * text, because it reads through the same `readAll`/`writeAll` storage this
+ * writes to. Returns null when no note with this id exists.
+ */
+export function updateNote(id: string, body: string): Note | null {
+  const all = readAll();
+  const index = all.findIndex((note) => note.id === id);
+  if (index === -1) return null;
+  const updated: Note = { ...all[index], body, updated_at: new Date().toISOString() };
+  const next = [...all];
+  next[index] = updated;
+  writeAll(next);
+  return updated;
+}

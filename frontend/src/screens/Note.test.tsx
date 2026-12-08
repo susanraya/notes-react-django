@@ -97,6 +97,67 @@ describe("Note screen", () => {
     await waitFor(() => expect(screen.getByTestId("note-detail-body").textContent).toBe(longBody));
   });
 
+  it("[AC-006] edits a note's text and saves, replacing the original text", async () => {
+    const user = userEvent.setup();
+    const note = await createNote("Pick up the dry cleaning");
+
+    renderNoteDetail(note!.id);
+    await waitFor(() => expect(screen.getByTestId("edit-note-btn")).toBeInTheDocument());
+    await user.click(screen.getByTestId("edit-note-btn"));
+
+    const input = screen.getByTestId("edit-note-input");
+    await user.clear(input);
+    await user.type(input, "Pick up the dry cleaning and the suits");
+    await user.click(screen.getByTestId("save-edit-btn"));
+
+    await waitFor(() =>
+      expect(screen.getByTestId("note-detail-body")).toHaveTextContent(
+        "Pick up the dry cleaning and the suits",
+      ),
+    );
+    expect(screen.queryByText("Pick up the dry cleaning", { exact: true })).not.toBeInTheDocument();
+
+    const stored = await getNote(note!.id);
+    expect(stored?.body).toBe("Pick up the dry cleaning and the suits");
+  });
+
+  it("[AC-007] reopening an edited note shows the edited text", async () => {
+    const user = userEvent.setup();
+    const note = await createNote("Pick up the dry cleaning");
+
+    const { unmount } = renderNoteDetail(note!.id);
+    await waitFor(() => expect(screen.getByTestId("edit-note-btn")).toBeInTheDocument());
+    await user.click(screen.getByTestId("edit-note-btn"));
+    await user.clear(screen.getByTestId("edit-note-input"));
+    await user.type(screen.getByTestId("edit-note-input"), "Updated note text");
+    await user.click(screen.getByTestId("save-edit-btn"));
+    await waitFor(() =>
+      expect(screen.getByTestId("note-detail-body")).toHaveTextContent("Updated note text"),
+    );
+    unmount();
+
+    renderNoteDetail(note!.id);
+
+    await waitFor(() =>
+      expect(screen.getByTestId("note-detail-body")).toHaveTextContent("Updated note text"),
+    );
+  });
+
+  it("[AC-006] cancelling an edit keeps the original text unchanged", async () => {
+    const user = userEvent.setup();
+    const note = await createNote("Pick up the dry cleaning");
+
+    renderNoteDetail(note!.id);
+    await waitFor(() => expect(screen.getByTestId("edit-note-btn")).toBeInTheDocument());
+    await user.click(screen.getByTestId("edit-note-btn"));
+    await user.clear(screen.getByTestId("edit-note-input"));
+    await user.type(screen.getByTestId("edit-note-input"), "Something else entirely");
+    await user.click(screen.getByTestId("cancel-edit-btn"));
+
+    expect(screen.getByTestId("note-detail-body")).toHaveTextContent("Pick up the dry cleaning");
+    expect(await getNote(note!.id)).toMatchObject({ body: "Pick up the dry cleaning" });
+  });
+
   it("shows a not-found message when the selected note no longer exists", async () => {
     renderNoteDetail("missing-id");
 

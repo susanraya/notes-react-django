@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from "vitest";
 
-import { createNote, getNote, listNotes } from "@/lib/notes";
+import { createNote, getNote, listNotes, updateNote } from "@/lib/notes";
 
 beforeEach(() => {
   window.localStorage.clear();
@@ -61,6 +61,34 @@ describe("notes storage helper", () => {
     createNote("kept note");
 
     expect(() => createNote("")).not.toThrow();
+    expect(listNotes()).toHaveLength(1);
+  });
+
+  it("[AC-006] updates the text of an existing note, replacing the original text", () => {
+    const note = createNote("Buy milk");
+
+    const updated = updateNote(note!.id, "Buy milk and eggs");
+
+    expect(updated?.body).toBe("Buy milk and eggs");
+    expect(getNote(note!.id)?.body).toBe("Buy milk and eggs");
+    expect(listNotes()).toHaveLength(1);
+  });
+
+  it("[AC-007] reopening an edited note returns the edited text", () => {
+    const note = createNote("Buy milk");
+    updateNote(note!.id, "Buy milk and eggs");
+
+    const reopened = getNote(note!.id);
+
+    expect(reopened?.body).toBe("Buy milk and eggs");
+  });
+
+  it("[AC-006] updating a note that does not exist returns null and changes nothing", () => {
+    createNote("kept note");
+
+    const updated = updateNote("missing-id", "new text");
+
+    expect(updated).toBeNull();
     expect(listNotes()).toHaveLength(1);
   });
 });
