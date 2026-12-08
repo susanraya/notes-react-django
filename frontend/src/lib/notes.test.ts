@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { createNote, getNote, listNotes, updateNote } from "@/lib/notes";
+import { createNote, getNote, listNotes, searchNotes, updateNote } from "@/lib/notes";
 
 afterEach(() => {
   vi.useRealTimers();
@@ -137,5 +137,46 @@ describe("notes storage helper", () => {
 
     expect(notes[0].id).toBe(created!.id);
     expect(notes[1].id).toBe(existing!.id);
+  });
+
+  it("[AC-015] keeps only notes whose text matches the search term", () => {
+    const milk = createNote("Buy milk");
+    createNote("Walk the dog");
+
+    const results = searchNotes(listNotes(), "milk");
+
+    expect(results).toHaveLength(1);
+    expect(results[0].id).toBe(milk!.id);
+  });
+
+  it("[AC-015] matches the search term case-insensitively", () => {
+    const milk = createNote("Buy Milk");
+
+    const results = searchNotes(listNotes(), "MILK");
+
+    expect(results).toHaveLength(1);
+    expect(results[0].id).toBe(milk!.id);
+  });
+
+  it("[AC-016] returns the full list, most recently edited first, when the search term is cleared", () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2024-01-01T00:00:00.000Z"));
+    const older = createNote("older note");
+    vi.setSystemTime(new Date("2024-01-01T00:01:00.000Z"));
+    const newer = createNote("newer note");
+
+    const all = listNotes();
+    const results = searchNotes(all, "");
+
+    expect(results).toEqual(all);
+    expect(results[0].id).toBe(newer!.id);
+    expect(results[1].id).toBe(older!.id);
+  });
+
+  it("[AC-017] returns an empty list without error when no note matches the search term", () => {
+    createNote("Buy milk");
+
+    expect(() => searchNotes(listNotes(), "xyznotfound")).not.toThrow();
+    expect(searchNotes(listNotes(), "xyznotfound")).toEqual([]);
   });
 });

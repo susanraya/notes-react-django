@@ -1,4 +1,5 @@
 import { render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -130,6 +131,58 @@ describe("Notes screen", () => {
     const items = screen.getAllByTestId(/^note-item-/);
     expect(items[0]).toHaveTextContent("brand new note");
     expect(items[1]).toHaveTextContent("existing note");
+  });
+
+  it("[AC-015] shows only notes whose text matches the search term", async () => {
+    const user = userEvent.setup();
+    await createNote("Buy milk\nmore detail");
+    await createNote("Walk the dog\nmore detail");
+
+    renderScreen();
+    await waitFor(() => expect(screen.getByText("Buy milk")).toBeInTheDocument());
+
+    await user.type(screen.getByTestId("notes-search-input"), "milk");
+
+    expect(screen.getByText("Buy milk")).toBeInTheDocument();
+    expect(screen.queryByText("Walk the dog")).not.toBeInTheDocument();
+  });
+
+  it("[AC-016] shows the full recently-edited-first list again when the search term is cleared", async () => {
+    const user = userEvent.setup();
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2024-01-01T00:00:00.000Z"));
+    await createNote("older note\nmore detail");
+    vi.setSystemTime(new Date("2024-01-01T00:01:00.000Z"));
+    await createNote("newer note\nmore detail");
+    vi.useRealTimers();
+
+    renderScreen();
+    await waitFor(() => expect(screen.getByText("newer note")).toBeInTheDocument());
+
+    const input = screen.getByTestId("notes-search-input");
+    await user.type(input, "newer");
+    expect(screen.queryByText("older note")).not.toBeInTheDocument();
+
+    await user.clear(input);
+
+    await waitFor(() => expect(screen.getByText("older note")).toBeInTheDocument());
+    const items = screen.getAllByTestId(/^note-item-/);
+    expect(items[0]).toHaveTextContent("newer note");
+    expect(items[1]).toHaveTextContent("older note");
+  });
+
+  it("[AC-017] shows an empty-result state without error when the search matches no note", async () => {
+    const user = userEvent.setup();
+    await createNote("Buy milk\nmore detail");
+
+    renderScreen();
+    await waitFor(() => expect(screen.getByText("Buy milk")).toBeInTheDocument());
+
+    await user.type(screen.getByTestId("notes-search-input"), "xyznotfound");
+
+    await waitFor(() => expect(screen.getByTestId("notes-search-empty")).toBeInTheDocument());
+    expect(screen.getByText("No notes match your search.")).toBeInTheDocument();
+    expect(screen.queryByTestId("notes-empty")).not.toBeInTheDocument();
   });
 
   it("[AC-024] presents no payment, billing, subscription or paywall UI", async () => {
