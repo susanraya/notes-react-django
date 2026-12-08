@@ -13,6 +13,7 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  vi.useRealTimers();
 });
 
 describe("notesStorage", () => {
@@ -99,6 +100,57 @@ describe("notesStorage", () => {
     for (const word of ["sync", "cloud", "upload", "download", "remote"]) {
       expect(exportNames).not.toContain(word);
     }
+  });
+
+  it("[AC-012] orders notes with the most recently edited note at the top", async () => {
+    const { createNote, listNotes } = await import("@/lib/notesStorage");
+
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2024-01-01T00:00:00.000Z"));
+    const first = await createNote("first note");
+    vi.setSystemTime(new Date("2024-01-01T00:01:00.000Z"));
+    const second = await createNote("second note");
+    vi.setSystemTime(new Date("2024-01-01T00:02:00.000Z"));
+    const third = await createNote("third note");
+    vi.useRealTimers();
+
+    const notes = await listNotes();
+
+    expect(notes.map((note) => note.id)).toEqual([third!.id, second!.id, first!.id]);
+  });
+
+  it("[AC-013] editing an older note moves it to the top of the list", async () => {
+    const { createNote, updateNote, listNotes } = await import("@/lib/notesStorage");
+
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2024-01-01T00:00:00.000Z"));
+    const older = await createNote("older note");
+    vi.setSystemTime(new Date("2024-01-01T00:01:00.000Z"));
+    const newer = await createNote("newer note");
+    vi.setSystemTime(new Date("2024-01-01T00:02:00.000Z"));
+    await updateNote(older!.id, "older note, edited");
+    vi.useRealTimers();
+
+    const notes = await listNotes();
+
+    expect(notes[0].id).toBe(older!.id);
+    expect(notes[1].id).toBe(newer!.id);
+  });
+
+  it("[AC-014] a newly created note appears at the top of the list", async () => {
+    const { createNote, listNotes } = await import("@/lib/notesStorage");
+
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2024-01-01T00:00:00.000Z"));
+    const existing = await createNote("existing note");
+    vi.setSystemTime(new Date("2024-01-01T00:01:00.000Z"));
+    const created = await createNote("new note");
+    vi.useRealTimers();
+
+    const notes = await listNotes();
+
+    expect(notes[0].id).toBe(created!.id);
+    expect(notes[1].id).toBe(existing!.id);
   });
 
   it("[environment] when IndexedDB is unavailable, reads resolve empty and writes resolve null without throwing", async () => {

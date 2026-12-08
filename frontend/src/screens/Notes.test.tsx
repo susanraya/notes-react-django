@@ -1,9 +1,13 @@
 import { render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { createNote, deleteNote } from "@/lib/notesStorage";
+import { createNote, deleteNote, updateNote } from "@/lib/notesStorage";
 import Notes from "@/screens/Notes";
+
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 function renderScreen() {
   return render(
@@ -69,6 +73,63 @@ describe("Notes screen", () => {
     for (const word of ["sync", "cloud"]) {
       expect(text).not.toContain(word);
     }
+  });
+
+  it("[AC-012] shows notes ordered with the most recently edited note at the top", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2024-01-01T00:00:00.000Z"));
+    await createNote("older note\nmore detail");
+    vi.setSystemTime(new Date("2024-01-01T00:01:00.000Z"));
+    await createNote("newer note\nmore detail");
+    vi.useRealTimers();
+
+    renderScreen();
+
+    await waitFor(() => expect(screen.getByText("newer note")).toBeInTheDocument());
+    const items = screen.getAllByTestId(/^note-item-/);
+    expect(items[0]).toHaveTextContent("newer note");
+    expect(items[1]).toHaveTextContent("older note");
+  });
+
+  it("[AC-013] a note edited after being created moves to the top of the list", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2024-01-01T00:00:00.000Z"));
+    const older = await createNote("older note\nmore detail");
+    vi.setSystemTime(new Date("2024-01-01T00:01:00.000Z"));
+    await createNote("newer note\nmore detail");
+    vi.setSystemTime(new Date("2024-01-01T00:02:00.000Z"));
+    await updateNote(older!.id, "older note, edited\nmore detail");
+    vi.useRealTimers();
+
+    renderScreen();
+
+    await waitFor(() => expect(screen.getByText("older note, edited")).toBeInTheDocument());
+    const items = screen.getAllByTestId(/^note-item-/);
+    expect(items[0]).toHaveTextContent("older note, edited");
+    expect(items[1]).toHaveTextContent("newer note");
+  });
+
+  it("[AC-014] a newly created note appears at the top of the list when the screen reopens", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2024-01-01T00:00:00.000Z"));
+    await createNote("existing note\nmore detail");
+    vi.useRealTimers();
+
+    const { unmount } = renderScreen();
+    await waitFor(() => expect(screen.getByText("existing note")).toBeInTheDocument());
+    unmount();
+
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2024-01-01T00:01:00.000Z"));
+    await createNote("brand new note\nmore detail");
+    vi.useRealTimers();
+
+    renderScreen();
+
+    await waitFor(() => expect(screen.getByText("brand new note")).toBeInTheDocument());
+    const items = screen.getAllByTestId(/^note-item-/);
+    expect(items[0]).toHaveTextContent("brand new note");
+    expect(items[1]).toHaveTextContent("existing note");
   });
 
   it("[AC-024] presents no payment, billing, subscription or paywall UI", async () => {

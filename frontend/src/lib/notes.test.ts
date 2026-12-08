@@ -1,6 +1,10 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createNote, getNote, listNotes, updateNote } from "@/lib/notes";
+
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 beforeEach(() => {
   window.localStorage.clear();
@@ -90,5 +94,48 @@ describe("notes storage helper", () => {
 
     expect(updated).toBeNull();
     expect(listNotes()).toHaveLength(1);
+  });
+
+  it("[AC-012] orders notes with the most recently edited note at the top", () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2024-01-01T00:00:00.000Z"));
+    const first = createNote("first note");
+    vi.setSystemTime(new Date("2024-01-01T00:01:00.000Z"));
+    const second = createNote("second note");
+    vi.setSystemTime(new Date("2024-01-01T00:02:00.000Z"));
+    const third = createNote("third note");
+
+    const notes = listNotes();
+
+    expect(notes.map((note) => note.id)).toEqual([third!.id, second!.id, first!.id]);
+  });
+
+  it("[AC-013] editing an older note moves it to the top of the list", () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2024-01-01T00:00:00.000Z"));
+    const older = createNote("older note");
+    vi.setSystemTime(new Date("2024-01-01T00:01:00.000Z"));
+    const newer = createNote("newer note");
+
+    vi.setSystemTime(new Date("2024-01-01T00:02:00.000Z"));
+    updateNote(older!.id, "older note, edited");
+
+    const notes = listNotes();
+
+    expect(notes[0].id).toBe(older!.id);
+    expect(notes[1].id).toBe(newer!.id);
+  });
+
+  it("[AC-014] a newly created note appears at the top of the list", () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2024-01-01T00:00:00.000Z"));
+    const existing = createNote("existing note");
+    vi.setSystemTime(new Date("2024-01-01T00:01:00.000Z"));
+    const created = createNote("new note");
+
+    const notes = listNotes();
+
+    expect(notes[0].id).toBe(created!.id);
+    expect(notes[1].id).toBe(existing!.id);
   });
 });
