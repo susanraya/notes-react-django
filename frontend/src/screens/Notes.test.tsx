@@ -1,0 +1,87 @@
+import { render, screen, waitFor } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
+import { describe, expect, it } from "vitest";
+
+import { createNote, deleteNote } from "@/lib/notesStorage";
+import Notes from "@/screens/Notes";
+
+function renderScreen() {
+  return render(
+    <MemoryRouter>
+      <Notes />
+    </MemoryRouter>,
+  );
+}
+
+describe("Notes screen", () => {
+  it("[AC-019] shows a loading state while notes are read from this device", () => {
+    renderScreen();
+
+    expect(screen.getByTestId("notes-loading")).toBeInTheDocument();
+  });
+
+  it("[AC-018] shows no notes and an entry point to start one when none are saved", async () => {
+    renderScreen();
+
+    await waitFor(() => expect(screen.getByTestId("notes-empty")).toBeInTheDocument());
+    expect(screen.getByTestId("new-note-btn")).toBeInTheDocument();
+  });
+
+  it("[AC-019] a note saved on this device still appears after the screen reopens", async () => {
+    const note = await createNote("Buy milk\nAnd bread");
+
+    renderScreen();
+
+    await waitFor(() => expect(screen.getByTestId(`note-item-${note!.id}`)).toBeInTheDocument());
+    expect(screen.getByText("Buy milk")).toBeInTheDocument();
+  });
+
+  it("[AC-018] lists several notes saved on this device", async () => {
+    await createNote("first note\nmore detail");
+    await createNote("second note\nmore detail");
+
+    renderScreen();
+
+    await waitFor(() => expect(screen.getByText("first note")).toBeInTheDocument());
+    expect(screen.getByText("second note")).toBeInTheDocument();
+  });
+
+  it("[AC-018] a deleted note no longer appears in the note list", async () => {
+    const kept = await createNote("kept note\nmore detail");
+    const removed = await createNote("removed note\nmore detail");
+    await deleteNote(removed!.id);
+
+    renderScreen();
+
+    await waitFor(() => expect(screen.getByTestId(`note-item-${kept!.id}`)).toBeInTheDocument());
+    expect(screen.queryByTestId(`note-item-${removed!.id}`)).not.toBeInTheDocument();
+    expect(screen.queryByText("removed note")).not.toBeInTheDocument();
+  });
+
+  it("[AC-020] offers no way to sync notes across devices or to the cloud", async () => {
+    await createNote("first note\nmore detail");
+
+    renderScreen();
+
+    await waitFor(() => expect(screen.getByText("first note")).toBeInTheDocument());
+
+    const text = document.body.textContent?.toLowerCase() ?? "";
+    for (const word of ["sync", "cloud"]) {
+      expect(text).not.toContain(word);
+    }
+  });
+
+  it("[AC-024] presents no payment, billing, subscription or paywall UI", async () => {
+    renderScreen();
+
+    await waitFor(() => expect(screen.getByTestId("notes-empty")).toBeInTheDocument());
+
+    const text = document.body.textContent?.toLowerCase() ?? "";
+    for (const word of ["payment", "billing", "subscription", "paywall", "upgrade", "checkout"]) {
+      expect(text).not.toContain(word);
+    }
+    expect(
+      screen.queryByRole("button", { name: /pay|subscribe|upgrade|checkout/i }),
+    ).not.toBeInTheDocument();
+  });
+});

@@ -8,12 +8,22 @@
 import "@testing-library/jest-dom/vitest";
 
 import { cleanup } from "@testing-library/react";
-import { afterEach, vi } from "vitest";
+import { afterEach, beforeEach, vi } from "vitest";
+
+import { createFakeIndexedDB } from "@/lib/testing/fakeIndexedDb";
 
 // Every test starts on an empty document. Vitest does not unmount between
 // tests, and a component left mounted makes the next `getByRole` ambiguous --
 // which reads as a broken component rather than a dirty fixture.
 afterEach(cleanup);
+
+// jsdom has no IndexedDB. `notesStorage` (US-008) is on-device-only storage
+// built on it, so every test gets a fresh, empty, in-memory stand-in -- the
+// same kind of clean slate `window.localStorage.clear()` gives tests that
+// use the browser's other storage.
+beforeEach(() => {
+  vi.stubGlobal("indexedDB", createFakeIndexedDB(new Map()));
+});
 
 // No unit test talks to a real server. A screen that loads data when it mounts would
 // otherwise call the API on localhost, and the run would fail with ECONNREFUSED even

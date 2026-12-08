@@ -42,6 +42,7 @@ export default function App() {
         <Routes>
           <Route path="/notes" element={<Notes />} />
           <Route path="/note" element={<Note />} />
+          <Route path="/note/:id" element={<Note />} />
           <Route path="/about" element={<About />} />
           <Route path="*" element={<Navigate to="/notes" replace />} />
         </Routes>
