@@ -58,7 +58,7 @@ export default function Screen() {
     };
 
     return (
-      <div className="mx-auto w-full max-w-[640px] px-5 py-5">
+      <div className="mx-auto w-full max-w-[640px] px-4 py-4 sm:px-5 sm:py-5">
         <Button
           variant="ghost"
           size="sm"
@@ -91,7 +91,7 @@ export default function Screen() {
                   onChange={(event) => setEditBody(event.target.value)}
                   className="mt-4 w-full"
                 />
-                <div className="mt-3 flex gap-2">
+                <div className="mt-3 flex flex-col gap-2 sm:flex-row">
                   <Button
                     data-testid="save-edit-btn"
                     onClick={async () => {
@@ -137,7 +137,7 @@ export default function Screen() {
             {confirmingDelete ? (
               <div className="mt-5 rounded-[var(--brand-radius)] border border-slate-200 p-3">
                 <p className="text-sm text-slate-700">Delete this note? This cannot be undone.</p>
-                <div className="mt-3 flex gap-2">
+                <div className="mt-3 flex flex-col gap-2 sm:flex-row">
                   <Button variant="danger" data-testid="confirm-delete-btn" onClick={removeNote}>
                     Delete note
                   </Button>
@@ -180,7 +180,7 @@ export default function Screen() {
   };
 
   return (
-    <div className="mx-auto w-full max-w-[640px] px-5 py-5">
+    <div className="mx-auto w-full max-w-[640px] px-4 py-4 sm:px-5 sm:py-5">
       <Button
         variant="ghost"
         size="sm"
@@ -214,8 +214,8 @@ export default function Screen() {
         />
       </div>
 
-      <div className="mt-5 flex gap-2">
-        <Button data-testid="save-note-btn" onClick={saveAndLeave}>
+      <div className="mt-5 flex flex-col gap-2 sm:flex-row">
+        <Button data-testid="save-note-btn" className="w-full sm:w-auto" onClick={saveAndLeave}>
           Save note
         </Button>
       </div>

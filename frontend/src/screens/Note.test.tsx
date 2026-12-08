@@ -192,4 +192,49 @@ describe("Note screen", () => {
 
     await waitFor(async () => expect(await getNote(note!.id)).toBeUndefined());
   });
+
+  it("[AC-026] stacks the delete confirmation actions on narrow screens and places them side by side on wider ones", async () => {
+    const user = userEvent.setup();
+    const note = await createNote("Pick up the dry cleaning");
+
+    renderNoteDetail(note!.id);
+    await waitFor(() => expect(screen.getByTestId("delete-note-btn")).toBeInTheDocument());
+    await user.click(screen.getByTestId("delete-note-btn"));
+
+    const actions = screen.getByTestId("confirm-delete-btn").closest("div");
+    expect(actions).not.toBeNull();
+    expect(actions!.className).toMatch(/flex-col/);
+    expect(actions!.className).toMatch(/sm:flex-row/);
+  });
+
+  it("[AC-026] stacks the edit actions on narrow screens and places them side by side on wider ones", async () => {
+    const user = userEvent.setup();
+    const note = await createNote("Pick up the dry cleaning");
+
+    renderNoteDetail(note!.id);
+    await waitFor(() => expect(screen.getByTestId("edit-note-btn")).toBeInTheDocument());
+    await user.click(screen.getByTestId("edit-note-btn"));
+
+    const actions = screen.getByTestId("save-edit-btn").closest("div");
+    expect(actions).not.toBeNull();
+    expect(actions!.className).toMatch(/flex-col/);
+    expect(actions!.className).toMatch(/sm:flex-row/);
+  });
+
+  it("[AC-025] widens the page's padding as the screen grows from mobile to desktop widths", () => {
+    renderScreen();
+
+    const page = screen.getByTestId("note-body-input").closest("div.mx-auto");
+    expect(page).not.toBeNull();
+    expect(page!.className).toMatch(/px-4/);
+    expect(page!.className).toMatch(/sm:px-5/);
+  });
+
+  it("[AC-026] makes the save note button full-width on narrow screens so it stays reachable", () => {
+    renderScreen();
+
+    const button = screen.getByTestId("save-note-btn");
+    expect(button.className).toMatch(/w-full/);
+    expect(button.className).toMatch(/sm:w-auto/);
+  });
 });

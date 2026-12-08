@@ -16,6 +16,20 @@
   --brand-bg: #ffffff;
 }
 
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  width: 100%;
+  max-width: 100vw;
+  overflow-x: hidden;
+}
+
 body {
   background: var(--brand-background);
   color: var(--brand-fg);

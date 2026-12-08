@@ -185,6 +185,35 @@ describe("Notes screen", () => {
     expect(screen.queryByTestId("notes-empty")).not.toBeInTheDocument();
   });
 
+  it("[AC-026] stacks the header title and new-note action on narrow screens and places them side by side on wider ones", async () => {
+    renderScreen();
+
+    await waitFor(() => expect(screen.getByTestId("notes-empty")).toBeInTheDocument());
+    const header = screen.getByTestId("new-note-btn").closest("header");
+    expect(header).not.toBeNull();
+    expect(header!.className).toMatch(/flex-col/);
+    expect(header!.className).toMatch(/sm:flex-row/);
+  });
+
+  it("[AC-026] makes the new note button full-width on narrow screens so it stays reachable", async () => {
+    renderScreen();
+
+    await waitFor(() => expect(screen.getByTestId("notes-empty")).toBeInTheDocument());
+    const button = screen.getByTestId("new-note-btn");
+    expect(button.className).toMatch(/w-full/);
+    expect(button.className).toMatch(/sm:w-auto/);
+  });
+
+  it("[AC-025] widens the page's padding as the screen grows from mobile to desktop widths", async () => {
+    renderScreen();
+
+    await waitFor(() => expect(screen.getByTestId("notes-empty")).toBeInTheDocument());
+    const page = screen.getByTestId("new-note-btn").closest("div.mx-auto");
+    expect(page).not.toBeNull();
+    expect(page!.className).toMatch(/px-4/);
+    expect(page!.className).toMatch(/sm:px-5/);
+  });
+
   it("[AC-024] presents no payment, billing, subscription or paywall UI", async () => {
     renderScreen();
 

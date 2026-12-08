@@ -46,15 +46,19 @@ export default function Screen() {
   const isSearching = searchTerm.trim() !== "";
 
   return (
-    <div className="mx-auto w-full max-w-[640px] px-5 py-5">
-      <header className="flex items-center justify-between gap-2">
+    <div className="mx-auto w-full max-w-[640px] px-4 py-4 sm:px-5 sm:py-5">
+      <header className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-xl font-semibold" style={{ fontFamily: "var(--brand-font-heading)" }}>
             Notes
           </h1>
           <p className="mt-1 text-sm text-slate-500">{notes.length} notes on this device</p>
         </div>
-        <Button data-testid="new-note-btn" onClick={() => navigate("note")}>
+        <Button
+          data-testid="new-note-btn"
+          className="w-full sm:w-auto"
+          onClick={() => navigate("note")}
+        >
           New note
         </Button>
       </header>
@@ -99,7 +103,7 @@ export default function Screen() {
                     navigate(`note/${note.id}`);
                   }
                 }}
-                className="cursor-pointer rounded-[var(--brand-radius)] border border-slate-200 p-3"
+                className="cursor-pointer rounded-[var(--brand-radius)] border border-slate-200 p-3 sm:p-4"
               >
                 <p className="font-medium text-slate-900">{firstLine(note.body)}</p>
                 <p className="mt-1 whitespace-pre-wrap text-sm text-slate-500">{note.body}</p>
