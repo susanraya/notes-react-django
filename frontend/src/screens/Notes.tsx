@@ -48,7 +48,15 @@ export default function Screen() {
               <li
                 key={note.id}
                 data-testid={`note-item-${note.id}`}
-                className="rounded-[var(--brand-radius)] border border-slate-200 p-3"
+                role="button"
+                tabIndex={0}
+                onClick={() => navigate(`note/${note.id}`)}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter" || event.key === " ") {
+                    navigate(`note/${note.id}`);
+                  }
+                }}
+                className="cursor-pointer rounded-[var(--brand-radius)] border border-slate-200 p-3"
               >
                 <p className="font-medium text-slate-900">{firstLine(note.body)}</p>
                 <p className="mt-1 whitespace-pre-wrap text-sm text-slate-500">{note.body}</p>

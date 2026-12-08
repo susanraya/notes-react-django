@@ -1,18 +1,65 @@
 import * as React from "react";
+import { useParams } from "react-router-dom";
 
 import { Button, Label, Textarea } from "@/lib/ui";
 import { useNavigate } from "@/lib/navigate";
-import { createNote } from "@/lib/notes";
+import { createNote, getNote } from "@/lib/notes";
 
 /**
- * The Note screen: where a new plain-text note is typed and saved (US-001).
+ * The Note screen.
  *
- * There is no rich-text toolbar, no file or image attachment, and no
- * checklist (AC-002) -- a single plain `Textarea` is the whole editor.
+ * Opened with no id (route "/note"), it is the plain-text editor for a new
+ * note (US-001): there is no rich-text toolbar, no file or image attachment,
+ * and no checklist (AC-002) -- a single plain `Textarea` is the whole editor.
+ *
+ * Opened with an id (route "/note/:id", from selecting a note in the list),
+ * it instead displays that note's full plain-text content exactly as stored,
+ * with nothing truncated or lost no matter how long the body is (US-002,
+ * AC-004, AC-005).
  */
 export default function Screen() {
   const navigate = useNavigate();
+  const { id } = useParams<{ id?: string }>();
   const [body, setBody] = React.useState("");
+
+  if (id) {
+    const note = getNote(id);
+
+    return (
+      <div className="mx-auto w-full max-w-[640px] px-5 py-5">
+        <Button
+          variant="ghost"
+          size="sm"
+          className="-ml-2"
+          data-testid="back-to-notes-btn"
+          onClick={() => navigate("notes")}
+        >
+          All notes
+        </Button>
+
+        {note ? (
+          <>
+            <h1
+              className="mt-5 text-xl font-semibold"
+              style={{ fontFamily: "var(--brand-font-heading)" }}
+            >
+              Note
+            </h1>
+            <p
+              data-testid="note-detail-body"
+              className="mt-4 whitespace-pre-wrap break-words text-sm text-slate-900"
+            >
+              {note.body}
+            </p>
+          </>
+        ) : (
+          <p data-testid="note-not-found" className="mt-5 text-sm text-slate-500">
+            This note could not be found.
+          </p>
+        )}
+      </div>
+    );
+  }
 
   const saveAndLeave = () => {
     // Empty text (AC-003) is handled consistently by the storage helper: it

@@ -1,15 +1,25 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { beforeEach, describe, expect, it } from "vitest";
 
-import { listNotes } from "@/lib/notes";
+import { createNote, listNotes } from "@/lib/notes";
 import Note from "@/screens/Note";
 
 function renderScreen() {
   return render(
     <MemoryRouter>
       <Note />
+    </MemoryRouter>,
+  );
+}
+
+function renderNoteDetail(id: string) {
+  return render(
+    <MemoryRouter initialEntries={[`/note/${id}`]}>
+      <Routes>
+        <Route path="/note/:id" element={<Note />} />
+      </Routes>
     </MemoryRouter>,
   );
 }
@@ -58,5 +68,32 @@ describe("Note screen", () => {
     await user.click(screen.getByTestId("back-to-notes-btn"));
 
     expect(listNotes()).toHaveLength(0);
+  });
+
+  it("[AC-004] displays the selected note's full plain-text content exactly as stored", () => {
+    const note = createNote("Pick up the dry cleaning");
+
+    renderNoteDetail(note!.id);
+
+    expect(screen.getByTestId("note-detail-body")).toHaveTextContent("Pick up the dry cleaning");
+  });
+
+  it("[AC-005] shows the entire content of a long note with nothing truncated or lost", () => {
+    const longBody = Array.from(
+      { length: 200 },
+      (_, i) => `Line ${i + 1} of a very long note`,
+    ).join("\n");
+    const note = createNote(longBody);
+
+    renderNoteDetail(note!.id);
+
+    expect(screen.getByTestId("note-detail-body").textContent).toBe(longBody);
+  });
+
+  it("[AC-004] shows a not-found message when the selected note no longer exists", () => {
+    renderNoteDetail("missing-id");
+
+    expect(screen.getByTestId("note-not-found")).toBeInTheDocument();
+    expect(screen.queryByTestId("note-detail-body")).not.toBeInTheDocument();
   });
 });
