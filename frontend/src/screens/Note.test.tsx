@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { beforeEach, describe, expect, it } from "vitest";
 
-import { createNote, listNotes } from "@/lib/notes";
+import { createNote, getNote, listNotes } from "@/lib/notes";
 import Note from "@/screens/Note";
 
 function renderScreen() {
@@ -95,5 +95,31 @@ describe("Note screen", () => {
 
     expect(screen.getByTestId("note-not-found")).toBeInTheDocument();
     expect(screen.queryByTestId("note-detail-body")).not.toBeInTheDocument();
+  });
+
+  it("[AC-008] asks for confirmation before deleting, and keeps the note when cancelled", async () => {
+    const user = userEvent.setup();
+    const note = createNote("Pick up the dry cleaning");
+
+    renderNoteDetail(note!.id);
+    await user.click(screen.getByTestId("delete-note-btn"));
+
+    expect(screen.getByTestId("confirm-delete-btn")).toBeInTheDocument();
+
+    await user.click(screen.getByTestId("cancel-delete-btn"));
+
+    expect(screen.queryByTestId("confirm-delete-btn")).not.toBeInTheDocument();
+    expect(getNote(note!.id)).toBeDefined();
+  });
+
+  it("[AC-008] removes the note from local storage once deletion is confirmed", async () => {
+    const user = userEvent.setup();
+    const note = createNote("Pick up the dry cleaning");
+
+    renderNoteDetail(note!.id);
+    await user.click(screen.getByTestId("delete-note-btn"));
+    await user.click(screen.getByTestId("confirm-delete-btn"));
+
+    expect(getNote(note!.id)).toBeUndefined();
   });
 });

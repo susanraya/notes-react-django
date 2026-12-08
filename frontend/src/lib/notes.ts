@@ -68,6 +68,15 @@ export function getNote(id: string): Note | undefined {
 }
 
 /**
+ * Removes the note with this id from local storage (AC-008). Once deleted,
+ * it no longer appears in the list or in search (AC-009), because both read
+ * through `listNotes`/`readAll`, which this function updates.
+ */
+export function deleteNote(id: string): void {
+  writeAll(readAll().filter((note) => note.id !== id));
+}
+
+/**
  * Saves a new note containing exactly `body` (AC-001).
  *
  * An empty note (AC-003) is handled consistently: it is simply not saved, and

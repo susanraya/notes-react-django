@@ -2,7 +2,7 @@ import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it } from "vitest";
 
-import { createNote } from "@/lib/notes";
+import { createNote, deleteNote } from "@/lib/notes";
 import Notes from "@/screens/Notes";
 
 function renderScreen() {
@@ -42,5 +42,17 @@ describe("Notes screen", () => {
 
     expect(screen.getByText("first note")).toBeInTheDocument();
     expect(screen.getByText("second note")).toBeInTheDocument();
+  });
+
+  it("[AC-009] a deleted note no longer appears in the note list", () => {
+    const kept = createNote("kept note\nmore detail");
+    const removed = createNote("removed note\nmore detail");
+    deleteNote(removed!.id);
+
+    renderScreen();
+
+    expect(screen.getByTestId(`note-item-${kept!.id}`)).toBeInTheDocument();
+    expect(screen.queryByTestId(`note-item-${removed!.id}`)).not.toBeInTheDocument();
+    expect(screen.queryByText("removed note")).not.toBeInTheDocument();
   });
 });

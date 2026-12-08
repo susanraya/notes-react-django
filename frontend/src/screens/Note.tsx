@@ -3,7 +3,7 @@ import { useParams } from "react-router-dom";
 
 import { Button, Label, Textarea } from "@/lib/ui";
 import { useNavigate } from "@/lib/navigate";
-import { createNote, getNote } from "@/lib/notes";
+import { createNote, deleteNote, getNote } from "@/lib/notes";
 
 /**
  * The Note screen.
@@ -21,9 +21,15 @@ export default function Screen() {
   const navigate = useNavigate();
   const { id } = useParams<{ id?: string }>();
   const [body, setBody] = React.useState("");
+  const [confirmingDelete, setConfirmingDelete] = React.useState(false);
 
   if (id) {
     const note = getNote(id);
+
+    const removeNote = () => {
+      deleteNote(id);
+      navigate("notes");
+    };
 
     return (
       <div className="mx-auto w-full max-w-[640px] px-5 py-5">
@@ -51,6 +57,34 @@ export default function Screen() {
             >
               {note.body}
             </p>
+
+            {confirmingDelete ? (
+              <div className="mt-5 rounded-[var(--brand-radius)] border border-slate-200 p-3">
+                <p className="text-sm text-slate-700">Delete this note? This cannot be undone.</p>
+                <div className="mt-3 flex gap-2">
+                  <Button variant="danger" data-testid="confirm-delete-btn" onClick={removeNote}>
+                    Delete note
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    data-testid="cancel-delete-btn"
+                    onClick={() => setConfirmingDelete(false)}
+                  >
+                    Cancel
+                  </Button>
+                </div>
+              </div>
+            ) : (
+              <div className="mt-5">
+                <Button
+                  variant="danger"
+                  data-testid="delete-note-btn"
+                  onClick={() => setConfirmingDelete(true)}
+                >
+                  Delete note
+                </Button>
+              </div>
+            )}
           </>
         ) : (
           <p data-testid="note-not-found" className="mt-5 text-sm text-slate-500">
