@@ -41,4 +41,16 @@ describe("About screen", () => {
     });
     expect(faqButton).toBeInTheDocument();
   });
+
+  it("[AC-024] presents no payment, billing, subscription or paywall UI", () => {
+    renderScreen();
+
+    const text = document.body.textContent?.toLowerCase() ?? "";
+    for (const word of ["payment", "billing", "subscription", "paywall", "checkout"]) {
+      expect(text).not.toContain(word);
+    }
+    expect(
+      screen.queryByRole("button", { name: /pay|subscribe|upgrade|checkout/i }),
+    ).not.toBeInTheDocument();
+  });
 });

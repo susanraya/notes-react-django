@@ -70,4 +70,18 @@ describe("Notes screen", () => {
       expect(text).not.toContain(word);
     }
   });
+
+  it("[AC-024] presents no payment, billing, subscription or paywall UI", async () => {
+    renderScreen();
+
+    await waitFor(() => expect(screen.getByTestId("notes-empty")).toBeInTheDocument());
+
+    const text = document.body.textContent?.toLowerCase() ?? "";
+    for (const word of ["payment", "billing", "subscription", "paywall", "upgrade", "checkout"]) {
+      expect(text).not.toContain(word);
+    }
+    expect(
+      screen.queryByRole("button", { name: /pay|subscribe|upgrade|checkout/i }),
+    ).not.toBeInTheDocument();
+  });
 });
