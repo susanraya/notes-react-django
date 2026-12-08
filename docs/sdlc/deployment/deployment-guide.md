@@ -7,7 +7,10 @@ Pushes to `main` run `.github/workflows/deploy.yml`, which builds the API image 
 <!-- sdlc:auto:end how-it-deploys -->
 
 <!-- sdlc:auto:start environments -->
-_No environments recorded._
+| Name | Service | Runtime | Scaling | Environment |
+|---|---|---|---|---|
+| SPA static bucket | AWS S3 (static website hosting, private, origin for CloudFront) | Compiled React 19 static assets | Serverless object storage, no capacity planning | dev |
+| CloudFront distribution | AWS CloudFront (HTTPS/CDN) | Edge delivery of static assets | Globally distributed edge, auto-scaled by AWS | dev |
 <!-- sdlc:auto:end environments -->
 
 <!-- sdlc:auto:start live -->
@@ -15,5 +18,10 @@ _Not deployed yet._
 <!-- sdlc:auto:end live -->
 
 <!-- sdlc:auto:start topology -->
-_No deployment topology recorded._
+```mermaid
+graph LR
+  n_SPA_static_bucket["SPA static bucket<br/>AWS S3 (static website hosting, private, origin for CloudFront)"]
+  n_CloudFront_distribution["CloudFront distribution<br/>AWS CloudFront (HTTPS/CDN)"]
+  n_CloudFront_distribution -->|"HTTPS (origin access)"| n_SPA_static_bucket
+```
 <!-- sdlc:auto:end topology -->
